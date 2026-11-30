@@ -44,6 +44,17 @@ pub fn spawn_shell(line: &str) -> Result<(), String> {
     }
 }
 
+/// Keep a console program from opening a console window: on Windows the launcher has no
+/// console of its own, so each console child would otherwise get a new, flashing one.
+pub fn no_window(cmd: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
 fn run_detached(cmd: Command, prog: &str) -> Result<(), String> {
     run_detached_with(cmd, prog, &[])
 }
@@ -53,11 +64,7 @@ fn run_detached_with(mut cmd: Command, prog: &str, env: &[(&str, &str)]) -> Resu
     cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     scrub_env(&mut cmd);
     cmd.envs(env.iter().copied());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
+    no_window(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("{prog}: {e}"))?;
     // Reap the child when it exits so it does not linger as a zombie.
     std::thread::spawn(move || {

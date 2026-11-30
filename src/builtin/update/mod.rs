@@ -160,7 +160,11 @@ impl Inner {
         let _work = lock(&self.work);
         let Status::Ready(r, staged) = self.status() else { return Err("no update is downloaded".into()) };
         let argv = match staged {
-            Staged::Installer(setup) => install::installer_argv(&setup),
+            Staged::Installer(setup) => {
+                let setup_log = crate::config::state_file("update-setup.log");
+                log::info!("update: setup log in {}", setup_log.display());
+                install::installer_argv(&setup, &setup_log)
+            }
             Staged::Files(root) => {
                 install::swap(&root, &self.dir).inspect_err(|e| self.set(Status::Failed(e.clone())))?;
                 let mut argv = vec![self.dir.join(install::exe_name()).to_string_lossy().into_owned()];

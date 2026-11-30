@@ -176,7 +176,7 @@ mod windows {
         let (show_id, settings_id, quit_id) = (show.id().clone(), settings.id().clone(), quit.id().clone());
 
         let on_menu = send.clone();
-        MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
+        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
             let cmd = if e.id == show_id {
                 TrayCommand::Show
             } else if e.id == settings_id {
@@ -187,7 +187,7 @@ mod windows {
                 return;
             };
             on_menu(cmd);
-        }));
+        })));
         TrayIconEvent::set_event_handler(Some(move |e: TrayIconEvent| {
             if let TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } = e {
                 send(TrayCommand::Show);

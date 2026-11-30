@@ -102,11 +102,7 @@ impl ExternalPlugin {
         cmd.args(args).current_dir(&self.dir).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
         crate::core::process::scrub_env(&mut cmd);
         crate::core::proxy::apply_env(&mut cmd);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-        }
+        crate::core::process::no_window(&mut cmd);
         let mut child = cmd.spawn().map_err(|e| Error::Message(format!("spawn {}: {e}", self.manifest.id)))?;
         let stdin = child.stdin.take().ok_or("no stdin")?;
         let stdout = child.stdout.take().ok_or("no stdout")?;
@@ -491,11 +487,15 @@ impl Provider for ExternalPlugin {
         let mut guard = lock(&self.running);
         let idle = Duration::from_secs(self.manifest.run.idle_timeout_s);
         if guard.as_ref().is_some_and(|r| r.last_used.elapsed() >= idle)
-            && let Some(mut r) = guard.take()
+            && let Some(r) = guard.take()
         {
-            let _ = request(&mut r, "shutdown", &json!({}), Duration::from_millis(200));
-            let _ = r.child.kill();
-            let _ = r.child.wait();
+            stop(r);
+        }
+    }
+
+    fn shut_down(&self) {
+        if let Some(r) = lock(&self.running).take() {
+            stop(r);
         }
     }
 
@@ -508,11 +508,21 @@ impl Provider for ExternalPlugin {
 
 impl Drop for ExternalPlugin {
     fn drop(&mut self) {
-        if let Some(mut r) = lock(&self.running).take() {
-            let _ = r.child.kill();
-            let _ = r.child.wait();
+        if let Some(r) = lock(&self.running).take() {
+            kill(r);
         }
     }
+}
+
+/// Ask the plugin to shut down (briefly), then make sure its process is gone.
+fn stop(mut r: Running) {
+    let _ = request(&mut r, "shutdown", &json!({}), Duration::from_millis(200));
+    kill(r);
+}
+
+fn kill(mut r: Running) {
+    let _ = r.child.kill();
+    let _ = r.child.wait();
 }
 
 #[cfg(test)]

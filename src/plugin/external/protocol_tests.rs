@@ -203,6 +203,24 @@ fn reap_idle_shuts_down_idle_on_demand_plugins() {
 }
 
 #[test]
+fn shut_down_stops_busy_and_resident_plugins_too() {
+    if !python3() {
+        return;
+    }
+    let (_marker, mk) = marker();
+    let resident = mock_with(
+        |m| {
+            m.run.mode = Mode::Resident;
+            m.run.idle_timeout_s = 3600;
+        },
+        json!({"marker": mk}),
+    );
+    let first = pid(&resident);
+    resident.shut_down();
+    assert_eq!(events(&mk), [format!("init {first}"), format!("shutdown {first}")]);
+}
+
+#[test]
 fn reap_idle_leaves_busy_and_resident_plugins_alone() {
     if !python3() {
         return;

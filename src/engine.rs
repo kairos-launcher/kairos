@@ -785,6 +785,14 @@ impl Engine {
         });
     }
 
+    /// The launcher is quitting: stop every plugin process now, so none outlives it (on Windows
+    /// a leftover keeps its executable locked, and the update installer cannot replace it).
+    pub fn shut_down(&self) {
+        for p in &self.plugins().providers {
+            p.provider.shut_down();
+        }
+    }
+
     /// The launcher is shown again: nothing to give back or stop until the next hide.
     pub fn cancel_reap(&self) {
         *sync::lock(&self.reaper.due) = Deadlines::default();

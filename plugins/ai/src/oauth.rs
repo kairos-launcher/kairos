@@ -665,10 +665,10 @@ pub(crate) mod tests {
         assert_eq!(query_value(&page, "code_challenge"), challenge);
 
         assert_eq!(oauth.bearer("https://h/mcp").as_deref(), Some("at1"));
-        let file = dir.0.join("oauth.json");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
+            let file = dir.0.join("oauth.json");
             assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
         }
         let again = OAuth::new(fake(server()).0, Some(&dir.0));

@@ -14,7 +14,7 @@ path = "src/main.rs"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Local time for `dnd until 14:30` (shared parser with the timer plugin).
-jiff = "0.2"
+jiff = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # MPRIS players, NetworkManager, BlueZ and logind over D-Bus (no playerctl needed).

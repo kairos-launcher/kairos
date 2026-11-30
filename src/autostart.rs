@@ -68,7 +68,10 @@ const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 
 #[cfg(windows)]
 fn reg(args: &[&str]) -> Result<std::process::Output, String> {
-    std::process::Command::new("reg").args(args).output().map_err(|e| e.to_string())
+    crate::core::process::no_window(&mut std::process::Command::new("reg"))
+        .args(args)
+        .output()
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(windows)]

@@ -54,7 +54,7 @@ pub fn extract(archive: &Path, into: &Path) -> Result<(), String> {
     } else {
         PathBuf::from("tar")
     };
-    let out = Command::new(&tar)
+    let out = crate::core::process::no_window(&mut Command::new(&tar))
         .arg("-xf")
         .arg(archive)
         .arg("-C")
@@ -142,10 +142,12 @@ pub fn swap(from: &Path, to: &Path) -> Result<(), String> {
 }
 
 /// The command that installs the downloaded Windows installer without asking. It closes the
-/// launcher if still running and starts it again afterwards (`packaging/kairos.iss`).
-pub fn installer_argv(setup: &Path) -> Vec<String> {
+/// launcher if still running and starts it again afterwards (`packaging/kairos.iss`). Setup
+/// writes what it did to `log`, so a silent install that fails leaves a trace.
+pub fn installer_argv(setup: &Path, log: &Path) -> Vec<String> {
     let mut argv = vec![setup.to_string_lossy().into_owned()];
     argv.extend(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"].map(String::from));
+    argv.push(format!("/LOG={}", log.display()));
     argv
 }
 

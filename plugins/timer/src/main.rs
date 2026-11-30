@@ -14,7 +14,7 @@ use std::io::{BufRead, Write};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use serde_json::{Value, json};
 use store::{State, Store, Timer};
 
@@ -45,7 +45,7 @@ impl Plugin {
         self.notify.sticky = settings["sticky"].as_bool().unwrap_or(true);
     }
 
-    fn query(&self, text: &str, limit: usize, now: &Zoned) -> Vec<Value> {
+    fn query(&self, text: &str, limit: usize, now: &ZonedDateTime) -> Vec<Value> {
         let text = text.trim();
         let state = self.store.load();
         let mut timers: Vec<&Timer> = state.timers.iter().collect();
@@ -78,7 +78,7 @@ impl Plugin {
     }
 
     fn execute(&self, result_id: &str, action: &str) -> Value {
-        let now = Zoned::now();
+        let now = ZonedDateTime::now();
         let done = if let Some(text) = result_id.strip_prefix("start:") {
             match parse::parse(text, self.unit, &now) {
                 Some(spec) => self.start(&spec.label, spec.due, spec.seconds, spec.alarm, Some(text)),
@@ -142,7 +142,7 @@ impl Plugin {
             }
             "query" => {
                 let limit = usize::try_from(params["limit"].as_u64().unwrap_or(8)).unwrap_or(8);
-                json!({ "results": self.query(params["text"].as_str().unwrap_or(""), limit, &Zoned::now()) })
+                json!({ "results": self.query(params["text"].as_str().unwrap_or(""), limit, &ZonedDateTime::now()) })
             }
             "execute" => {
                 self.execute(params["result_id"].as_str().unwrap_or(""), params["action_id"].as_str().unwrap_or(""))
@@ -158,7 +158,7 @@ fn secs(s: u64) -> i64 {
 }
 
 /// What a timer is called: its label, or `10 min timer` / `Alarm 14:30`.
-fn name(t: &Timer, now: &Zoned) -> String {
+fn name(t: &Timer, now: &ZonedDateTime) -> String {
     match (t.label.is_empty(), t.alarm) {
         (false, _) => t.label.clone(),
         (true, false) => format!("{} timer", parse::length(t.seconds)),
@@ -166,7 +166,7 @@ fn name(t: &Timer, now: &Zoned) -> String {
     }
 }
 
-fn start_row(text: &str, spec: &parse::Spec, now: &Zoned, score: f64) -> Value {
+fn start_row(text: &str, spec: &parse::Spec, now: &ZonedDateTime, score: f64) -> Value {
     let at = parse::clock_time(spec.due, now);
     let (mut title, subtitle) = if spec.alarm {
         (format!("Set alarm for {at}"), format!("in {}", parse::left(spec.seconds)))
@@ -188,7 +188,7 @@ fn start_row(text: &str, spec: &parse::Spec, now: &Zoned, score: f64) -> Value {
     })
 }
 
-fn timer_row(t: &Timer, now: &Zoned, score: f64) -> Value {
+fn timer_row(t: &Timer, now: &ZonedDateTime, score: f64) -> Value {
     let n = now.timestamp().as_second();
     let at = parse::clock_time(t.due, now);
     let restart = (!t.alarm).then(|| json!({ "id": "restart", "title": "Restart" }));
@@ -258,7 +258,7 @@ fn fire(store: &Store, id: &str, o: &notify::Options) {
     else {
         return;
     };
-    let now = Zoned::now();
+    let now = ZonedDateTime::now();
     let what = if t.alarm { format!("Alarm · {}", parse::clock_time(t.due, &now)) } else { parse::length(t.seconds) };
     let late = store::now() - t.due > GRACE_S;
     let late = if late { format!(" (ended {})", parse::clock_time(t.due, &now)) } else { String::new() };
@@ -309,7 +309,7 @@ mod tests {
         (Plugin::new(Store::new(&dir)), dir)
     }
 
-    fn now() -> Zoned {
+    fn now() -> ZonedDateTime {
         "2026-10-25T10:00:00+01:00[Europe/Zurich]".parse().unwrap()
     }
 
