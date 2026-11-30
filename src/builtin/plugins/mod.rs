@@ -153,7 +153,7 @@ fn clone_to_staging(url: &str) -> Result<PathBuf, String> {
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     let dir = root.join(format!("clone-{}-{stamp}", std::process::id()));
     private_dir_builder().create(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let status = std::process::Command::new("git")
+    let status = process::no_window(&mut std::process::Command::new("git"))
         .args(["clone", "--depth", "1", "--quiet", "--no-recurse-submodules", "--", url])
         .arg(&dir)
         // Only these transports, also for anything the clone pulls in.

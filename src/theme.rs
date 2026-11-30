@@ -30,15 +30,13 @@ pub fn parse_kde_scheme(kdeglobals: &str) -> Option<bool> {
 pub fn system_prefers_dark() -> Option<bool> {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let out = std::process::Command::new("reg")
+        let out = crate::core::process::no_window(&mut std::process::Command::new("reg"))
             .args([
                 "query",
                 r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                 "/v",
                 "AppsUseLightTheme",
             ])
-            .creation_flags(0x0800_0000)
             .output()
             .ok()?;
         parse_reg_light_theme(&String::from_utf8_lossy(&out.stdout))

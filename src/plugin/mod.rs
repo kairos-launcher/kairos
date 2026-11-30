@@ -321,6 +321,9 @@ pub trait Provider: Send + Sync {
     fn cancel_output(&self, _exec: u64) {}
     /// Called shortly after the launcher hides; stop idle on-demand processes.
     fn reap_idle(&self) {}
+    /// The launcher is quitting: stop any helper process now, busy or not. On Windows a child
+    /// outlives its parent and keeps its files locked, which makes the update installer fail.
+    fn shut_down(&self) {}
     /// Image for a lazy icon id (`Icon::id`). `None` if there is none.
     fn icon(&self, _icon_id: &str) -> Option<Icon> {
         None

@@ -8,6 +8,8 @@ updates:
       # Keep in step with winit, arboard, global-hotkey and the vendored softbuffer;
       # bumping alone links a second x11rb.
       - dependency-name: x11rb
+      # Keep in step with Slint, which builds resvg itself; bumping alone links a second copy.
+      - dependency-name: resvg
     groups:
       slint:
         patterns: ["slint*", "i-slint-*"]

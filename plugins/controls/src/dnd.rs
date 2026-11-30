@@ -108,7 +108,7 @@ pub fn is_on(b: Backend) -> Option<bool> {
         Backend::Kde => {
             let until =
                 run::output(&[kreadconfig(), "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until"])?;
-            Some(kde_active(&until, &jiff::Zoned::now()))
+            Some(kde_active(&until, &jiff::ZonedDateTime::now()))
         }
         Backend::Swaync => Some(run::output(&["swaync-client", "-D"])? == "true"),
         Backend::Dunst => Some(run::output(&["dunstctl", "is-paused"])? == "true"),
@@ -129,9 +129,9 @@ fn win_is_on() -> Option<bool> {
 }
 
 /// Plasma's `Until` is a local date-time; DND is on while it lies ahead.
-fn kde_active(until: &str, now: &jiff::Zoned) -> bool {
+fn kde_active(until: &str, now: &jiff::ZonedDateTime) -> bool {
     let Ok(dt) = until.trim().parse::<jiff::civil::DateTime>() else { return false };
-    dt.to_zoned(now.time_zone().clone()).is_ok_and(|z| z > *now)
+    dt.to_zoned_datetime(now.time_zone().clone()).is_ok_and(|z| z > *now)
 }
 
 /// Switch it; `until` (Unix seconds) only matters to Plasma, which keeps the end time itself.
@@ -151,7 +151,8 @@ pub fn switch(b: Backend, on: bool, until: Option<i64>) -> Result<(), String> {
             if !on {
                 return run::status(&[&base[..], &["--delete"]].concat());
             }
-            let at = until.and_then(|t| kde_time(t, &jiff::Zoned::now())).unwrap_or_else(|| KDE_FOREVER.to_string());
+            let at =
+                until.and_then(|t| kde_time(t, &jiff::ZonedDateTime::now())).unwrap_or_else(|| KDE_FOREVER.to_string());
             run::status(&[&base[..], &[at.as_str()]].concat())
         }
         Backend::Swaync => run::status(&["swaync-client", if on { "-dn" } else { "-df" }]),
@@ -163,9 +164,9 @@ pub fn switch(b: Backend, on: bool, until: Option<i64>) -> Result<(), String> {
 }
 
 /// Unix seconds as Plasma's local `2026-11-15T15:30:00`.
-fn kde_time(t: i64, now: &jiff::Zoned) -> Option<String> {
+fn kde_time(t: i64, now: &jiff::ZonedDateTime) -> Option<String> {
     let ts = jiff::Timestamp::from_second(t).ok()?;
-    Some(ts.to_zoned(now.time_zone().clone()).datetime().strftime("%Y-%m-%dT%H:%M:%S").to_string())
+    Some(ts.to_zoned_datetime(now.time_zone().clone()).datetime().strftime("%Y-%m-%dT%H:%M:%S").to_string())
 }
 
 #[cfg(windows)]
@@ -322,7 +323,7 @@ mod tests {
 
     #[test]
     fn plasma_times() {
-        let now: jiff::Zoned = "2026-11-15T10:00:00+01:00[Europe/Zurich]".parse().unwrap();
+        let now: jiff::ZonedDateTime = "2026-11-15T10:00:00+01:00[Europe/Zurich]".parse().unwrap();
         assert!(kde_active("2026-11-15T15:30:00", &now));
         assert!(!kde_active("2026-11-15T09:30:00", &now));
         assert!(!kde_active("", &now));

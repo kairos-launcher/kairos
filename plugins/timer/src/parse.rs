@@ -4,7 +4,7 @@
 // Durations are small floats and whole seconds; the casts cannot lose anything that matters.
 #![allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 
-use jiff::{ToSpan, Zoned};
+use jiff::{ToSpan, ZonedDateTime};
 
 /// Longest timer accepted: a week.
 const MAX_SECONDS: u64 = 7 * 24 * 3600;
@@ -21,7 +21,7 @@ pub struct Spec {
 }
 
 /// `unit` is what a bare number means, in seconds (60 for minutes).
-pub fn parse(text: &str, unit: u64, now: &Zoned) -> Option<Spec> {
+pub fn parse(text: &str, unit: u64, now: &ZonedDateTime) -> Option<Spec> {
     let words: Vec<&str> = text.split_whitespace().collect();
     let (first, rest) = words.split_first()?;
     let (alarm, seconds, used) = if first.eq_ignore_ascii_case("at") {
@@ -44,7 +44,7 @@ pub fn parse(text: &str, unit: u64, now: &Zoned) -> Option<Spec> {
 /// A clock time at the start of `words` and the seconds until it next comes round, plus how many
 /// words it took. Only words that are clearly a time count: `14:30`, `7pm`, `7 pm`, `7:15am`;
 /// after `at` (`forced`) a bare hour does too.
-fn clock(words: &[&str], forced: bool, now: &Zoned) -> Option<(u64, usize)> {
+fn clock(words: &[&str], forced: bool, now: &ZonedDateTime) -> Option<(u64, usize)> {
     let (first, rest) = words.split_first()?;
     let lower = first.to_ascii_lowercase();
     let (body, mut half, mut used) = match lower.strip_suffix("am").or_else(|| lower.strip_suffix("pm")) {
@@ -174,9 +174,9 @@ pub fn left(secs: u64) -> String {
 }
 
 /// When `due` is, in local time: `14:32` today, `Tue 14:32` within a week, `Oct 30 14:32` later.
-pub fn clock_time(due: i64, now: &Zoned) -> String {
+pub fn clock_time(due: i64, now: &ZonedDateTime) -> String {
     let Ok(ts) = jiff::Timestamp::from_second(due) else { return String::new() };
-    let at = ts.to_zoned(now.time_zone().clone());
+    let at = ts.to_zoned_datetime(now.time_zone().clone());
     let days = (at.date() - now.date()).get_days();
     if days == 0 {
         at.strftime("%H:%M").to_string()
@@ -191,7 +191,7 @@ pub fn clock_time(due: i64, now: &Zoned) -> String {
 mod tests {
     use super::*;
 
-    fn now() -> Zoned {
+    fn now() -> ZonedDateTime {
         "2026-10-25T10:00:00+01:00[Europe/Zurich]".parse().unwrap()
     }
 
@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn clock_across_dst_change() {
         // Clocks go back from 03:00 CEST to 02:00 CET that night: 23:00 to 04:00 is 6 real hours.
-        let night: Zoned = "2026-10-24T23:00:00+02:00[Europe/Zurich]".parse().unwrap();
+        let night: ZonedDateTime = "2026-10-24T23:00:00+02:00[Europe/Zurich]".parse().unwrap();
         let s = parse("4:00", 60, &night).unwrap();
         assert_eq!(s.seconds, 6 * 3600, "an extra hour in the night");
     }

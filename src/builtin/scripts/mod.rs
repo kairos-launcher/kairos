@@ -587,11 +587,7 @@ impl ScriptsProvider {
         let mut cmd = Command::new(prog);
         cmd.args(args).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         process::scrub_env(&mut cmd);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-        }
+        process::no_window(&mut cmd);
         let mut child = cmd.spawn().map_err(|e| format!("{}: {e}", s.path.display()))?;
         let readers = Arc::new(AtomicUsize::new(0));
         let pipes: [Option<Box<dyn Read + Send>>; 2] = [

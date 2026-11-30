@@ -149,6 +149,7 @@ pub fn run(cfg: &Config, background: bool) -> Result<(), String> {
     let result = slint::run_event_loop_until_quit().map_err(|e| format!("event loop: {e}"));
     with_state(|s| s.hotkey = None);
     drop(server); // removes the socket file
+    app.engine.shut_down();
     if let Some(argv) = lock(&AFTER_QUIT).take() {
         log::info!("starting {argv:?}");
         crate::core::process::spawn_env(&argv, &[(RESTARTED_ENV, "1")])?;

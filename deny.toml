@@ -15,6 +15,7 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant via zbus 5 (Slint, ksni); merged into zbus 6" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive via zbus 5 (Slint, ksni); merged into zbus 6" },
     { id = "RUSTSEC-2026-0441", reason = "pin-utils via Slint's spin_on (renderer, build, macros); no maintained alternative upstream" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono via Slint (i-slint-core, still in 1.19); fixed when Slint moves off it" },
 ]
 
 [licenses]

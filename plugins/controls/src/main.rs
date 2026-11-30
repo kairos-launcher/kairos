@@ -27,7 +27,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use commands::{Cmd, Dnd, Group, Level, Match, MediaOp, Scope, Switch, Want};
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use media::Player;
 use serde_json::{Value, json};
 use volume::Volume;
@@ -203,7 +203,7 @@ fn parse_level(s: &str) -> Option<Level> {
 }
 
 /// `30m`, `1h30`, `until 14:30`, `for 2h`: the end of a Do Not Disturb limit.
-fn dnd_until(text: &str, now: &Zoned) -> Option<parse::Spec> {
+fn dnd_until(text: &str, now: &ZonedDateTime) -> Option<parse::Spec> {
     let t = text.trim();
     let t = if let Some(rest) = t.strip_prefix("until ") {
         format!("at {rest}")
@@ -249,7 +249,7 @@ impl Plugin {
         let mut areas: Vec<Area> = matches.iter().map(|m| area(&m.cmd)).collect();
         areas.dedup();
         let snap = self.cache.get(&areas, WAIT);
-        let now = Zoned::now();
+        let now = ZonedDateTime::now();
         let mut rows = Vec::new();
         for (i, m) in matches.iter().enumerate() {
             #[allow(clippy::cast_precision_loss)]
@@ -269,7 +269,7 @@ impl Plugin {
 
     /// The rows for one match; none when its control does not exist here.
     #[allow(clippy::too_many_lines)]
-    fn rows(&self, m: &Match, snap: &Snapshot, scope: Scope, score: f64, now: &Zoned, out: &mut Vec<Value>) {
+    fn rows(&self, m: &Match, snap: &Snapshot, scope: Scope, score: f64, now: &ZonedDateTime, out: &mut Vec<Value>) {
         // `Some(None)`: asked, and this system has no such control.
         let state = snap.get(&area(&m.cmd));
         if matches!(state, Some(None)) {
@@ -444,7 +444,7 @@ impl Plugin {
         exact: bool,
         scope: Scope,
         score: f64,
-        now: &Zoned,
+        now: &ZonedDateTime,
         out: &mut Vec<Value>,
     ) {
         let st = match state {
@@ -583,7 +583,7 @@ impl Plugin {
             "off" => dnd::set(b, dir, false, None),
             other => {
                 let text = other.strip_prefix("for:").ok_or("unknown Do Not Disturb action")?;
-                let spec = dnd_until(text, &Zoned::now()).ok_or_else(|| format!("not a time: {text}"))?;
+                let spec = dnd_until(text, &ZonedDateTime::now()).ok_or_else(|| format!("not a time: {text}"))?;
                 dnd::set(b, dir, true, Some(spec.due))
             }
         }
@@ -735,7 +735,7 @@ mod tests {
 
     #[test]
     fn dnd_times() {
-        let now: Zoned = "2026-11-15T10:00:00+01:00[Europe/Zurich]".parse().unwrap();
+        let now: ZonedDateTime = "2026-11-15T10:00:00+01:00[Europe/Zurich]".parse().unwrap();
         assert_eq!(dnd_until("30m", &now).map(|s| s.seconds), Some(1800));
         assert_eq!(dnd_until("for 1h30", &now).map(|s| s.seconds), Some(5400));
         assert_eq!(dnd_until("until 14:30", &now).map(|s| (s.seconds, s.alarm)), Some((16200, true)));
