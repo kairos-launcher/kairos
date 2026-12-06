@@ -57,7 +57,7 @@ x11rb = "0.13"
 # Already built for Slint's image decoding; used here to save extracted app icons.
 png = "0.18"
 tray-icon = { version = "0.27", default-features = false }
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
