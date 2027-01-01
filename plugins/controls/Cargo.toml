@@ -21,7 +21,7 @@ jiff = "1"
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "Foundation",
     "Foundation_Collections",
     "Media_Control",
